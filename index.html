@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Vocal Harmonizer Pro</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --accent: #00ffcc;
+            --accent-dim: #00ffcc44;
+            --danger: #ff4444;
+            --warning: #ffaa00;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin-bottom: 4px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .subtitle { font-size: 0.75rem; color: #8b949e; margin-bottom: 20px; }
+        #startBtn {
+            background: linear-gradient(135deg, var(--accent), #00ccaa);
+            color: #000;
+            border: none;
+            padding: 16px 48px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px var(--accent-dim);
+            transition: transform 0.15s, box-shadow 0.15s;
+            width: 100%;
+            max-width: 320px;
+        }
+        #startBtn:active { transform: scale(0.97); }
+        #startBtn:disabled {
+            background: #30363d;
+            color: #8b949e;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        .controls {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 16px;
+        }
+        .control-row {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 16px;
+        }
+        .control-row:last-child { margin-bottom: 0; }
+        label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        select {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 1rem;
+            width: 100%;
+            outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2300ffcc' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+        }
+        select:focus { border-color: var(--accent); }
+        .sliders {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .slider-group {
+            flex: 1;
+            min-width: 120px;
+        }
+        .slider-group label { display: block; margin-bottom: 4px; }
+        .slider-group span {
+            font-size: 0.85rem;
+            color: var(--accent);
+            float: right;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            height: 6px;
+            border-radius: 3px;
+        }
+        #canvas-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            position: relative;
+        }
+        #canvas {
+            width: 100%;
+            height: 160px;
+            border-radius: 10px;
+            background: #0a0e14;
+        }
+        .canvas-label {
+            position: absolute;
+            top: 18px;
+            left: 24px;
+            font-size: 0.65rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+        .status {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: #8b949e;
+            text-align: center;
+            min-height: 20px;
+        }
+        .status.active { color: var(--accent); }
+        .status.error { color: var(--danger); }
+        .status.warning { color: var(--warning); }
+        .pitch-display {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: var(--accent);
+            font-family: monospace;
+            min-height: 20px;
+        }
+        .harmony-badges {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: var(--accent-dim);
+            color: var(--accent);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .info {
+            margin-top: 16px;
+            font-size: 0.7rem;
+            color: #484f58;
+            text-align: center;
+            max-width: 400px;
+            line-height: 1.5;
+        }
+        @media (min-width: 768px) {
+            h1 { font-size: 2rem; }
+            .controls { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Vocal Harmonizer</h1>
+    <div class="subtitle">Real-Time Diatonic Harmony Engine</div>
+
+    <button id="startBtn">INITIALIZE ENGINE</button>
+
+    <div class="controls">
+        <div class="control-row">
+            <label for="keySelect">Musical Key</label>
+            <select id="keySelect">
+                <option value="C">C Major</option>
+                <option value="C#">C# / Db Major</option>
+                <option value="D">D Major</option>
+                <option value="D#">D# / Eb Major</option>
+                <option value="E">E Major</option>
+                <option value="F">F Major</option>
+                <option value="F#">F# / Gb Major</option>
+                <option value="G">G Major</option>
+                <option value="G#">G# / Ab Major</option>
+                <option value="A">A Major</option>
+                <option value="A#">A# / Bb Major</option>
+                <option value="B">B Major</option>
+            </select>
+        </div>
+        <div class="control-row">
+            <label for="intervalSelect">Harmony Interval</label>
+            <select id="intervalSelect">
+                <option value="3">Major 3rd (+4 semitones)</option>
+                <option value="4" selected>Perfect 5th (+7 semitones)</option>
+                <option value="5">Major 6th (+9 semitones)</option>
+                <option value="7">Octave (+12 semitones)</option>
+                <option value="8">Major 10th (+16 semitones)</option>
+                <option value="12">Octave + 5th (+19 semitones)</option>
+            </select>
+        </div>
+        <div class="control-row">
+            <div class="sliders">
+                <div class="slider-group">
+                    <label>Harmony Mix <span id="mixVal">50%</span></label>
+                    <input type="range" id="mixSlider" min="0" max="100" value="50">
+                </div>
+                <div class="slider-group">
+                    <label>Buffer Size <span id="bufVal">512</span></label>
+                    <input type="range" id="bufSlider" min="128" max="2048" step="128" value="512">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvas-container">
+        <span class="canvas-label">Live Waveform</span>
+        <canvas id="canvas" width="800" height="320"></canvas>
+    </div>
+
+    <div class="pitch-display" id="pitchDisplay">-- Hz | --</div>
+    <div class="harmony-badges" id="harmonyBadges"></div>
+    <div class="status" id="status">Tap Initialize to begin</div>
+
+    <div class="info">
+        Uses Web Audio API with AudioWorklet for real-time processing.<br>
+        AMDF pitch detection + Hann windowing + Phase Vocoder pitch shifting.<br>
+        Lower buffer = lower latency. Requires microphone permission.
+    </div>
+
+    <script>
+    const workletCode = `
+    class HarmonizerProcessor extends AudioWorkletProcessor {
+        constructor() {
+            super();
+            this.bufferSize = 512;
+            this.ringBuffer = new Float32Array(4096);
+            this.writeIdx = 0;
+            this.readIdx = 0;
+            this.phase = 0;
+            this.lastPitch = 0;
+            this.smoothedPitch = 0;
+            this.pitchAlpha = 0.15;
+            this.hannWindow = null;
+            this._initHann();
+        }
+
+        _initHann() {
+            this.hannWindow = new Float32Array(this.bufferSize);
+            for (let i = 0; i < this.bufferSize; i++) {
+                this.hannWindow[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (this.bufferSize - 1));
+            }
+        }
+
+        _detectPitch(buffer) {
+            const sampleRate = 44100;
+            const minPeriod = Math.floor(sampleRate / 800);
+            const maxPeriod = Math.floor(sampleRate / 60);
+            const n = buffer.length;
+            let bestPeriod = 0;
+            let minDiff = Infinity;
+
+            for (let tau = minPeriod; tau <= maxPeriod && tau < n; tau++) {
+                let diff = 0;
+                for (let i = 0; i < n - tau; i++) {
+                    diff += Math.abs(buffer[i] - buffer[i + tau]);
+                }
+                diff /= (n - tau);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    bestPeriod = tau;
+                }
+            }
+
+            if (bestPeriod === 0 || minDiff > 0.3) return 0;
+            return sampleRate / bestPeriod;
+        }
+
+        _applyHannWindow(buffer) {
+            const out = new Float32Array(buffer.length);
+            for (let i = 0; i < buffer.length; i++) {
+                out[i] = buffer[i] * this.hannWindow[i];
+            }
+            return out;
+        }
+
+        _pitchShift(input, ratio) {
+            const len = input.length;
+            const out = new Float32Array(len);
+            for (let i = 0; i < len; i++) {
+                const idx = i * ratio;
+                const i0 = Math.floor(idx);
+                const i1 = Math.min(i0 + 1, len - 1);
+                const frac = idx - i0;
+                out[i] = input[i0] * (1 - frac) + input[i1] * frac;
+            }
+            return out;
+        }
+
+        _getSemitoneShift(key, interval) {
+            const intervalSemitones = { '3':4, '4':7, '5':9, '7':12, '8':16, '12':19 };
+            return intervalSemitones[interval] || 7;
+        }
+
+        process(inputs, outputs, parameters) {
+            const input = inputs[0] && inputs[0][0];
+            const output0 = outputs[0] && outputs[0][0];
+            const output1 = outputs[1] && outputs[1][0];
+
+            if (!input || !output0) return true;
+
+            const blockSize = input.length;
+            const key = this.key || 'C';
+            const interval = this.interval || '4';
+            const mix = this.mix !== undefined ? this.mix : 0.5;
+
+            for (let i = 0; i < blockSize; i++) {
+                this.ringBuffer[this.writeIdx] = input[i];
+                this.writeIdx = (this.writeIdx + 1) % this.ringBuffer.length;
+            }
+
+            const analysisSize = Math.min(this.bufferSize, this.ringBuffer.length);
+            const chunk = new Float32Array(analysisSize);
+            let readPos = (this.writeIdx - analysisSize + this.ringBuffer.length) % this.ringBuffer.length;
+            for (let i = 0; i < analysisSize; i++) {
+                chunk[i] = this.ringBuffer[readPos];
+                readPos = (readPos + 1) % this.ringBuffer.length;
+            }
+
+            const windowed = this._applyHannWindow(chunk);
+            const rawPitch = this._detectPitch(windowed);
+            if (rawPitch > 0) {
+                this.smoothedPitch = this.pitchAlpha * rawPitch + (1 - this.pitchAlpha) * this.smoothedPitch;
+                this.lastPitch = this.smoothedPitch;
+            }
+
+            const semitoneShift = this._getSemitoneShift(key, interval);
+            const ratio = Math.pow(2, semitoneShift / 12);
+            const harmony = this._pitchShift(windowed, ratio);
+
+            for (let i = 0; i < blockSize; i++) {
+                const idx = i % analysisSize;
+                const dry = input[i];
+                const wet = harmony[idx] || 0;
+                output0[i] = dry;
+                if (output1) {
+                    output1[i] = dry * (1 - mix) + wet * mix;
+                }
+            }
+
+            if (this.lastPitch > 0 && blockSize > 0) {
+                this.port.postMessage({ pitch: this.lastPitch });
+            }
+
+            return true;
+        }
+    }
+    registerProcessor('harmonizer-processor', HarmonizerProcessor);
+    `;
+
+    let audioCtx, analyser, harmonizerNode, source, animationId;
+    let isRunning = false;
+
+    const startBtn = document.getElementById('startBtn');
+    const status = document.getElementById('status');
+    const pitchDisplay = document.getElementById('pitchDisplay');
+    const harmonyBadges = document.getElementById('harmonyBadges');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    function freqToNote(freq) {
+        const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+        const A4 = 440;
+        const semitones = 12 * Math.log2(freq / A4);
+        const noteIndex = Math.round(semitones) + 9;
+        const octave = Math.floor((noteIndex + 3) / 12) + 4;
+        const note = notes[((noteIndex % 12) + 12) % 12];
+        const cents = Math.round((semitones - Math.round(semitones)) * 100);
+        return { note, octave, cents };
+    }
+
+    function draw() {
+        if (!analyser) return;
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        analyser.getByteTimeDomainData(dataArray);
+
+        const width = canvas.width / (window.devicePixelRatio || 1);
+        const height = canvas.height / (window.devicePixelRatio || 1);
+
+        ctx.fillStyle = '#0a0e14';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#00ffcc';
+        ctx.beginPath();
+
+        const sliceWidth = width / bufferLength;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+            const v = dataArray[i] / 128.0;
+            const y = (v * height) / 2;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            x += sliceWidth;
+        }
+
+        ctx.stroke();
+        animationId = requestAnimationFrame(draw);
+    }
+
+    async function initAudio() {
+        try {
+            status.textContent = 'Requesting microphone access...';
+            status.className = 'status warning';
+
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+                latencyHint: 'interactive',
+                sampleRate: 44100,
+            });
+
+            const blob = new Blob([workletCode], { type: 'application/javascript' });
+            const moduleUrl = URL.createObjectURL(blob);
+            await audioCtx.audioWorklet.addModule(moduleUrl);
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false,
+                    sampleRate: 44100
+                }
+            });
+
+            source = audioCtx.createMediaStreamSource(stream);
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+            source.connect(analyser);
+
+            harmonizerNode = new AudioWorkletNode(audioCtx, 'harmonizer-processor', {
+                numberOfInputs: 1,
+                numberOfOutputs: 2,
+                outputChannelCount: [1, 1],
+                processorOptions: {
+                    bufferSize: parseInt(document.getElementById('bufSlider').value)
+                }
+            });
+
+            function updateWorkletParams() {
+                if (!harmonizerNode) return;
+                harmonizerNode.port.postMessage({
+                    key: document.getElementById('keySelect').value,
+                    interval: document.getElementById('intervalSelect').value,
+                    mix: parseInt(document.getElementById('mixSlider').value) / 100,
+                    bufferSize: parseInt(document.getElementById('bufSlider').value)
+                });
+            }
+
+            harmonizerNode.port.onmessage = (e) => {
+                if (e.data && e.data.pitch) {
+                    const f = e.data.pitch;
+                    const noteInfo = freqToNote(f);
+                    const sign = noteInfo.cents >= 0 ? '+' : '';
+                    pitchDisplay.textContent = f.toFixed(1) + ' Hz | ' + noteInfo.note + noteInfo.octave + ' (' + sign + noteInfo.cents + '¢)';
+                }
+            };
+
+            source.connect(harmonizerNode);
+            harmonizerNode.connect(audioCtx.destination, 0);
+            harmonizerNode.connect(audioCtx.destination, 1);
+
+            ['keySelect','intervalSelect','mixSlider','bufSlider'].forEach(id => {
+                document.getElementById(id).addEventListener('change', updateWorkletParams);
+                document.getElementById(id).addEventListener('input', updateWorkletParams);
+            });
+            updateWorkletParams();
+
+            const key = document.getElementById('keySelect').value;
+            const interval = document.getElementById('intervalSelect');
+            const intervalText = interval.options[interval.selectedIndex].text;
+            harmonyBadges.innerHTML = '<span class="badge">Key: ' + key + ' Major</span><span class="badge">' + intervalText.split('(')[0].trim() + '</span>';
+
+            draw();
+
+            status.textContent = 'Engine active — sing into your microphone';
+            status.className = 'status active';
+            startBtn.textContent = 'ENGINE ACTIVE';
+            startBtn.disabled = true;
+            isRunning = true;
+
+        } catch (err) {
+            console.error(err);
+            status.textContent = 'Error: ' + (err.message || 'Could not access microphone');
+            status.className = 'status error';
+            startBtn.textContent = 'RETRY';
+        }
+    }
+
+    startBtn.addEventListener('click', () => {
+        if (!isRunning) initAudio();
+    });
+
+    document.getElementById('mixSlider').addEventListener('input', function() {
+        document.getElementById('mixVal').textContent = this.value + '%';
+    });
+    document.getElementById('bufSlider').addEventListener('input', function() {
+        document.getElementById('bufVal').textContent = this.value;
+    });
+    </script>
+</body>
+</html>

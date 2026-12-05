@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.swowanders.vocalharmonizer",
+  "appName": "Vocal Harmonizer",
+  "webDir": "www",
+  "backgroundColor": "#0D1117",
+  "android": {
+    "allowMixedContent": false
+  }
+}
